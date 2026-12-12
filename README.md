@@ -106,7 +106,7 @@ Text is normalised first (case, punctuation). Corpus scores pool edits over all 
 
 ## Rules
 
-The rules were defined by going through many real transcripts, by an LLM and our team together.
+The rules were defined by an LLM and verified by human reviewers on many real transcripts.
 
 | Not an error | Error |
 |---|---|
