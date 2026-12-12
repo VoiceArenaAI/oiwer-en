@@ -24,10 +24,10 @@ matched, grey shows the reference's own spelling, +n counts further accepted for
 ## Install
 
 ```bash
-pip install "oiwer-en[judge] @ git+https://github.com/VoiceArenaAI/oiwer-en.git"
+pip install "oiwer-en[judge]"
 ```
 
-Python 3.10+. Scoring only, without the judge: drop `[judge]`.
+Python 3.10+. Scoring only, without the judge: `pip install oiwer-en`.
 
 ## Quick start
 
