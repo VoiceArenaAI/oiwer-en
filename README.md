@@ -106,6 +106,8 @@ Text is normalised first (case, punctuation). Corpus scores pool edits over all 
 
 ## Rules
 
+The rules were defined by going through many real transcripts, by an LLM and our team together.
+
 | Not an error | Error |
 |---|---|
 | Spelling: `colour` → `color` | Different word: `on` → `in` |
