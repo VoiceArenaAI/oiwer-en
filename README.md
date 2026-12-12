@@ -94,10 +94,6 @@ to_json(lat)                                        # the same lattice as a JSON
 Row ids are the row numbers (`"0"`, `"1"`, ...), or the values of `--id-column`.
 From the command line: `oiwer-en score --lattice lattice.json --hypothesis "..."`.
 
-> [!NOTE]
-> A JSON list keeps the forms but not which one is the reference's own. OI-WER is the same either way; OI-CER can
-> differ slightly when two paths tie on word errors. Use the store (`evaluate`, `rescore`) for published numbers.
-
 ## Metrics
 
 | metric | counts | over |
