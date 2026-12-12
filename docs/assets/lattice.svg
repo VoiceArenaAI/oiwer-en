@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The lattice of one clip after three models</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="999" height="329" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+
+  <text x="28" y="42" font-size="20" font-weight="700" fill="#1f2328">One lattice per clip, shared by every model</text>
+  <text x="28" y="66" font-size="14" fill="#59636e">Reference: “We are meeting their team at the colour lab on Monday to review two hundred reports.”</text>
+
+  <!-- slots: reference chip (grey) + accepted forms (green) -->
+  <g font-size="14" text-anchor="middle">
+    <!-- 1 -->
+    <rect x="28" y="96" width="92" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="74" y="116" fill="#1f2328">we are</text>
+    <rect x="28" y="134" width="92" height="30" rx="8" fill="#dafbe1" stroke="#4ac26b"/><text x="74" y="154" fill="#1a7f37">we're</text>
+    <!-- 2 -->
+    <rect x="148" y="96" width="82" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="189" y="116" fill="#1f2328">meeting</text>
+    <!-- 3 -->
+    <rect x="258" y="96" width="82" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="299" y="116" fill="#1f2328">their</text>
+    <rect x="258" y="134" width="82" height="30" rx="8" fill="#dafbe1" stroke="#4ac26b"/><text x="299" y="154" fill="#1a7f37">there</text>
+    <!-- 4 -->
+    <rect x="368" y="96" width="104" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="420" y="116" fill="#1f2328">team at the</text>
+    <!-- 5 -->
+    <rect x="500" y="96" width="86" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="543" y="116" fill="#1f2328">colour</text>
+    <rect x="500" y="134" width="86" height="30" rx="8" fill="#dafbe1" stroke="#4ac26b"/><text x="543" y="154" fill="#1a7f37">color</text>
+    <!-- 6 -->
+    <rect x="614" y="96" width="170" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="699" y="116" fill="#1f2328">lab on monday to review</text>
+    <!-- 7 -->
+    <rect x="812" y="96" width="160" height="30" rx="8" fill="#f6f8fa" stroke="#d0d7de"/><text x="892" y="116" fill="#1f2328">two hundred reports</text>
+    <rect x="812" y="134" width="160" height="30" rx="8" fill="#dafbe1" stroke="#4ac26b"/><text x="892" y="154" fill="#1a7f37">200 reports</text>
+  </g>
+
+  <!-- arrows between slots -->
+  <g stroke="#8c959f" stroke-width="1.5" marker-end="url(#arrow)">
+    <line x1="122" y1="111" x2="145" y2="111"/>
+    <line x1="232" y1="111" x2="255" y2="111"/>
+    <line x1="342" y1="111" x2="365" y2="111"/>
+    <line x1="474" y1="111" x2="497" y2="111"/>
+    <line x1="588" y1="111" x2="611" y2="111"/>
+    <line x1="786" y1="111" x2="809" y2="111"/>
+  </g>
+
+  <!-- who added each form -->
+  <g font-size="11" fill="#59636e" text-anchor="middle">
+    <text x="74" y="180">model-a</text>
+    <text x="299" y="180">model-b</text>
+    <text x="543" y="180">model-a</text>
+    <text x="892" y="180">model-a + b</text>
+  </g>
+
+  <!-- rejected -->
+  <line x1="28" y1="204" x2="972" y2="204" stroke="#eaeef2"/>
+  <text x="28" y="234" font-size="14" font-weight="600" fill="#1f2328">Rejected = errors</text>
+  <g font-size="14" text-anchor="middle">
+    <rect x="176" y="214" width="150" height="30" rx="15" fill="#ffebe9" stroke="#ff8182"/><text x="251" y="234" fill="#cf222e">on → in   (b)</text>
+    <rect x="340" y="214" width="190" height="30" rx="15" fill="#ffebe9" stroke="#ff8182"/><text x="435" y="234" fill="#cf222e">reports → report   (b)</text>
+    <rect x="544" y="214" width="160" height="30" rx="15" fill="#ffebe9" stroke="#ff8182"/><text x="624" y="234" fill="#cf222e">their → the   (c)</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="13" fill="#59636e">
+    <rect x="28" y="276" width="16" height="16" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="52" y="289">reference words</text>
+    <rect x="180" y="276" width="16" height="16" rx="4" fill="#dafbe1" stroke="#4ac26b"/><text x="204" y="289">added by the judge (ACCEPT): correct for every model</text>
+    <rect x="560" y="276" width="16" height="16" rx="4" fill="#ffebe9" stroke="#ff8182"/><text x="584" y="289">REJECT: charged, reused for later models</text>
+  </g>
+</svg>

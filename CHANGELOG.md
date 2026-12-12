@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format is based on
 - `SharedLattice` (JSONL store), `add_model` with a resumable vote cache; a rejected region is reused for later models
   that write the same words at the same place (`reuse_rejected=True`).
 - `plain_wer` and `corpus_score`.
+- Release workflow: a published GitHub release (tag `vX.Y.Z`) is tested, built and uploaded to PyPI (trusted publishing).
 - Command line `oiwer-en`: `evaluate` (every model column of a CSV: judge, lattice, scores; resumable), `add-model`,
   `rescore`, `score`, `normalize`, `prompt`.
 
