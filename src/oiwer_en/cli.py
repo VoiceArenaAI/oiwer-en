@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, corpus_score, from_json, normalize, plain_wer, prompt_template, score
+from . import __version__, corpus_cer, corpus_score, from_json, normalize, oicer, plain_wer, prompt_template, score
 from .shared import SharedLattice, VoteCache, add_model, plan_model
 
 PROFILES = ("en-US", "en-IN")
@@ -42,10 +42,12 @@ def _clips(rows: list[dict], model: str) -> list[tuple[str, str, str]]:
 
 
 def _table(shared: SharedLattice, rows: list[dict], cols: list[str], out_path: str | None = None) -> list[dict]:
-    """print (and optionally write) OI-WER and plain WER of every model of the store that is a CSV column"""
+    """print (and optionally write) OI-WER, OI-CER and plain WER of every model of the store that is a CSV column"""
     res = []
     for m in (m for m in shared.models if m in cols):
-        s = corpus_score(score(r[m] or "", shared.lattice(r["_id"], r["reference"] or "")) for r in rows)
+        lats = [shared.lattice(r["_id"], r["reference"] or "") for r in rows]
+        s = corpus_score(score(r[m] or "", lat) for r, lat in zip(rows, lats, strict=True))
+        c = corpus_cer(oicer(r[m] or "", lat) for r, lat in zip(rows, lats, strict=True))
         p = corpus_score(plain_wer(r[m] or "", r["reference"] or "") for r in rows)
         res.append(
             {
@@ -56,13 +58,15 @@ def _table(shared: SharedLattice, rows: list[dict], cols: list[str], out_path: s
                 "dels": s.dels,
                 "subs": s.subs,
                 "oiwer": round(s.oiwer, 3),
+                "oicer": round(c.oicer, 3),
                 "plain_wer": round(p.oiwer, 3),
             }
         )
     w = max([len(x["model"]) for x in res] + [5])
-    print(f"{'model':<{w}}  {'OI-WER':>7}  {'errors':>7}  {'N':>7}  {'plain WER':>9}")
+    print(f"{'model':<{w}}  {'OI-WER':>7}  {'errors':>7}  {'N':>7}  {'OI-CER':>7}  {'plain WER':>9}")
     for x in res:
-        print(f"{x['model']:<{w}}  {x['oiwer']:>7.3f}  {x['errors']:>7}  {x['N']:>7}  {x['plain_wer']:>9.3f}")
+        cells = f"{x['oiwer']:>7.3f}  {x['errors']:>7}  {x['N']:>7}  {x['oicer']:>7.3f}  {x['plain_wer']:>9.3f}"
+        print(f"{x['model']:<{w}}  {cells}")
     if out_path and res:
         with open(out_path, "w", newline="", encoding="utf-8") as f:
             wr = csv.DictWriter(f, fieldnames=list(res[0]))
@@ -249,6 +253,7 @@ def main(argv: list[str] | None = None) -> None:
             "dels": sc.dels,
             "subs": sc.subs,
             "oiwer": round(sc.oiwer, 3),
+            "oicer": round(oicer(x.hypothesis, lat).oicer, 3),
         }
         if x.reference is not None:
             out["plain_wer"] = round(plain_wer(x.hypothesis, x.reference).oiwer, 3)

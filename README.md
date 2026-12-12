@@ -1,20 +1,27 @@
 <h1 align="center">oiwer-en</h1>
 
 <p align="center">
-  <b>OI-WER for English speech recognition</b><br>
+  <b>OI-WER and OI-CER for English speech recognition</b><br>
   US English · Indian English
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Plain WER vs OI-WER on the same model output" width="820">
+  <img src="docs/assets/examples.svg" alt="OI-WER on two real clips: each column is a lattice slot with its valid written forms" width="900">
 </p>
+
+<p align="center"><sub>
+Two clips from the Voice Arena public test sets. Each column is a slot of the lattice; green marks the form the model
+matched, grey shows the reference's own spelling, +n counts further accepted forms. Top: every word is right, but
+standard WER counts 4 errors. Bottom: the one real error is <i>bargain</i> heard as <i>again</i> (red).
+</sub></p>
 
 ## What it does
 
-- ✅ **Same spoken words, other written form** → not an error
-- ❌ **Different, missing or extra word** → error
-- 🤖 **An LLM judge** decides each difference, once
-- 🧩 **Accepted forms join a lattice**, and every model is scored on it
+- **Same spoken words, other written form**: not an error (`we're` / `we are`, `colour` / `color`, `200` / `two hundred`)
+- **Different, missing or extra word**: an error
+- **An LLM judge** decides each difference once; accepted forms join the clip's lattice
+- **Every model is scored on the same lattice**
+- **Two numbers**: OI-WER (words) and OI-CER (characters, on the same alignment)
 
 ## Install
 
@@ -37,11 +44,11 @@ oiwer-en evaluate --csv data.csv --profile en-US
 
 **3.** Read the scores:
 
-| model | OI-WER | plain WER |
-|---|---:|---:|
-| model-a | **0.00** | 31.25 |
-| model-c | **6.67** | 25.00 |
-| model-b | **13.33** | 31.25 |
+| model | OI-WER | OI-CER | plain WER |
+|---|---:|---:|---:|
+| model-a | **0.00** | **0.00** | 31.25 |
+| model-c | **6.67** | **2.47** | 25.00 |
+| model-b | **13.33** | **2.67** | 31.25 |
 
 > [!TIP]
 > - Add `--estimate` to count the judge calls first, at no cost.
@@ -54,10 +61,10 @@ oiwer-en evaluate --csv data.csv --profile en-US
   <img src="docs/assets/lattice.svg" alt="The lattice of one clip after three models" width="900">
 </p>
 
-- ⬜ **Starts** as the reference words
-- 🟩 **ACCEPT** → the model's form is added, and is correct for every later model
-- 🟥 **REJECT** → only the real error is charged, and the verdict is reused
-- 🔁 **Already seen?** No new judge call
+- **Starts** as the reference words
+- **ACCEPT**: the model's form is added, and is correct for every later model
+- **REJECT**: only the real error is charged, and the verdict is reused
+- **Already seen**: no new judge call
 
 <details>
 <summary><b>The same lattice as JSON</b></summary>
@@ -72,18 +79,30 @@ Score any text against it, with no API key:
 
 ```python
 import json
-from oiwer_en import score
+from oiwer_en import oicer, score
 
 lattice = json.load(open("lattice.json"))
-s = score("We are meeting there team at the colour lab in Monday to review 200 report.", lattice)
+text = "We are meeting there team at the colour lab in Monday to review 200 report."
+s = score(text, lattice)
 print(s.errors, s.n, round(s.oiwer, 2))   # 2 15 13.33
+print(round(oicer(text, lattice).oicer, 2))   # 2.67
 ```
 
 </details>
 
+## Metrics
+
+| metric | counts | over |
+|---|---|---|
+| **OI-WER** | word edits on the best path through the lattice | reference words on that path |
+| **OI-CER** | character edits between that path and the model text | characters on that path |
+| plain WER | word edits against the reference as written | reference words |
+
+Text is normalised first (case, punctuation). Corpus scores pool edits over all clips.
+
 ## Rules
 
-| ✅ Not an error | ❌ Error |
+| Not an error | Error |
 |---|---|
 | Spelling: `colour` → `color` | Different word: `on` → `in` |
 | Number: `two hundred` → `200` | Word form: `reports` → `report` |
@@ -92,13 +111,13 @@ print(s.errors, s.n, round(s.oiwer, 2))   # 2 15 13.33
 | Shortening: `going to` → `gonna` | Similar meaning: `yes` → `yeah` |
 | Hesitations, cut-offs, up to 3 repeats | A loop of more than 3 repeats |
 
-🇮🇳 **Indian English (`en-IN`) also:**
+**Indian English (`en-IN`) also:**
 
-- ✅ Hindi and other Indian words, in any script or usual spelling
-- ✅ lakh, crore and rupee amounts
-- ❌ Misspelled English words, even when they sound the same
+- Accepted: Hindi and other Indian words, in any script or usual spelling
+- Accepted: lakh, crore and rupee amounts
+- Error: misspelled English words, even when they sound the same
 
-📖 Full rules with examples: [docs/RULES.md](docs/RULES.md)
+Full rules with examples: [docs/RULES.md](docs/RULES.md)
 
 ## Judge
 

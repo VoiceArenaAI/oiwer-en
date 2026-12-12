@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "oiwer-en"
 version = "0.1.0"
-description = "English OI-WER (Orthographically Informed Word Error Rate): a shared reference lattice grown by an LLM judge, scored with the OI-WER lattice search"
+description = "English OI-WER and OI-CER (Orthographically Informed Word and Character Error Rate): a shared reference lattice grown by an LLM judge"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

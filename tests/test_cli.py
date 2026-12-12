@@ -8,6 +8,7 @@ def test_score_command(capsys):
     main(["score", "--reference", "So we're leaving at two thirty.", "--hypothesis", "So we're leaving at 2:30"])
     out = json.loads(capsys.readouterr().out)
     assert out["errors"] == 2 and out["N"] == 6 and out["plain_wer"] == 33.333
+    assert out["oicer"] > 0
 
 
 def test_score_with_a_list_lattice(tmp_path, capsys):
@@ -16,6 +17,7 @@ def test_score_with_a_list_lattice(tmp_path, capsys):
     main(["score", "--lattice", str(p), "--hypothesis", "So we are leaving at 3:30"])
     out = json.loads(capsys.readouterr().out)
     assert (out["errors"], out["N"], out["subs"]) == (1, 6, 1)
+    assert out["oicer"] == 4.0  # 1 character in 25
 
 
 def test_normalize_and_prompt(capsys):
@@ -49,6 +51,7 @@ def test_add_model_estimate_and_rescore(tmp_path, capsys):
     main(["rescore", "--csv", str(data), "--store", str(store), "--id-column", "id", "--out", str(tmp_path / "s.csv")])
     rows = list(csv.DictReader((tmp_path / "s.csv").open()))
     assert rows[0]["model"] == "asr-a" and rows[0]["errors"] == "3" and rows[0]["N"] == "6"
+    assert rows[0]["oicer"] == "27.778"  # 5 character edits over 18 aligned reference characters
 
 
 def test_evaluate_estimate(tmp_path, capsys):

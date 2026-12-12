@@ -1,8 +1,10 @@
 """oiwer_en: English OI-WER (Orthographically Informed Word Error Rate) with an LLM-judged shared lattice.
 
-    from oiwer_en import score
-    s = score("So we are leaving at 2:30", [["so"], ["we're", "we are"], ["leaving"], ["at"], ["two thirty", "2:30"]])
+    from oiwer_en import oicer, score
+    lattice = [["so"], ["we're", "we are"], ["leaving"], ["at"], ["two thirty", "2:30"]]
+    s = score("So we are leaving at 2:30", lattice)
     s.errors, s.n, s.oiwer            # 0, 6, 0.0
+    oicer("So we are leaving at 2:30", lattice).oicer   # 0.0, the character error rate on the same lattice
 
 The reference is a lattice: one slot per reference word, and every other accepted written form of the same spoken
 words is a form over exactly the slots it covers. The base lattice is the normalised reference words; extra forms come
@@ -18,6 +20,7 @@ from dataclasses import dataclass
 from . import search as _search
 from .align import score as _align
 from .builder import BuildOptions, add_judge_forms, build
+from .cer import CharScore, char_score
 from .judge import MODEL as JUDGE_MODEL
 from .judge import PROMPT_VERSION, GeminiJudge, build_prompt, combine, corrected_form, outcome, prompt_template
 from .lattice import Lattice, Slot, Span, in_lattice, lattice_list, plain_lattice
@@ -33,6 +36,7 @@ __all__ = [
     "AddReport",
     "BuildOptions",
     "Case",
+    "CharScore",
     "GeminiJudge",
     "Lattice",
     "Score",
@@ -46,6 +50,7 @@ __all__ = [
     "build_lattice",
     "build_prompt",
     "combine",
+    "corpus_cer",
     "corpus_score",
     "corrected_form",
     "covered",
@@ -54,6 +59,7 @@ __all__ = [
     "in_lattice",
     "judge_prompts",
     "normalize",
+    "oicer",
     "outcome",
     "plain_wer",
     "plan_model",
@@ -145,3 +151,22 @@ def corpus_score(scores) -> Score:
         for i, x in enumerate((s.errors, s.n, s.ins, s.dels, s.subs)):
             t[i] += x
     return Score(*t)
+
+
+def oicer(hypothesis: str, lattice, normalize_lattice: bool = True) -> CharScore:
+    """OI-CER of one model text: character edits between the aligned reference (the reference words on the path the
+    model text is aligned to, joined by spaces) and the normalised model text, over the aligned reference characters.
+    lattice: as for score()."""
+    if isinstance(lattice, str):
+        lattice = build(lattice)
+    elif not isinstance(lattice, Lattice):
+        lattice = Lattice.from_lists(from_list(lattice) if normalize_lattice else lattice)
+    return char_score(normalize(hypothesis), lattice)
+
+
+def corpus_cer(scores) -> CharScore:
+    """corpus OI-CER = sum of character edits / sum of aligned reference characters"""
+    e = c = 0
+    for s in scores:
+        e, c = e + s.errors, c + s.chars
+    return CharScore(e, c)
