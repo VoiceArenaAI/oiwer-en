@@ -3,21 +3,13 @@
 **OI-WER** (Orthographically Informed Word Error Rate) for English speech recognition, for **US English** and
 **Indian English**.
 
-Plain WER counts `2:30` for `two thirty`, `alright` for `all right` or a dropped `um` as errors. OI-WER does not. An
-LLM judge decides whether each difference is the same spoken words in another written form. Every accepted form is
-added to an answer key (a **lattice**) that all models are scored against.
+Plain WER counts `we're` for `we are`, `color` for `colour` or `200` for `two hundred` as errors, although the
+speaker said exactly those words. OI-WER does not. An LLM judge decides, once per difference, whether the model
+wrote the same spoken words in another form. Each accepted form joins an answer key for the clip (the **lattice**),
+and every model is scored against it.
 
 It is the English counterpart of [`voi_oiwer`](https://github.com/JoshTalks/voi_oiwer) (Hindi and other Indian
 languages) and uses the same lattice format and search.
-
-- [Install](#install)
-- [Quick start](#quick-start)
-- [How it works](#how-it-works)
-- [Scoring without an API key](#scoring-without-an-api-key)
-- [Python API](#python-api)
-- [Rules](#rules)
-- [Good to know](#good-to-know)
-- [Development](#development)
 
 ## Install
 
@@ -26,81 +18,123 @@ pip install "oiwer-en[judge] @ git+https://github.com/VoiceArenaAI/oiwer-en.git"
 pip install "oiwer-en @ git+https://github.com/VoiceArenaAI/oiwer-en.git"           # scorer only, no API calls
 ```
 
-Python 3.10 or newer. The judge uses the Gemini API (`google-genai`).
+Python 3.10 or newer. The judge uses the Gemini API (`google-genai`) and reads the key from `GEMINI_API_KEY`.
 
 ## Quick start
 
-**1. Prepare a CSV** with a `reference` column and one column per model. An id column is optional.
+Put the references and the model outputs in a CSV: a `reference` column, one column per model, and an optional id
+column.
 
-| id | reference | model-a | model-b |
-|---|---|---|---|
-| c1 | Um, so- so we're leaving at two thirty, all right? | So we are leaving at 2:30, alright? | So we're leaving at 3:30, alright? |
-| c2 | ... | ... | ... |
-
-**2. Run:**
+```csv
+id,reference,model-a,model-b,model-c
+c1,We are meeting their team at the colour lab on Monday to review two hundred reports.,We're meeting their team at the color lab on Monday to review 200 reports.,We are meeting there team at the colour lab in Monday to review 200 report.,We're meeting the team at the color lab on Monday to review two hundred reports.
+```
 
 ```bash
 export GEMINI_API_KEY=...
-oiwer-en evaluate --csv data.csv --id-column id --profile en-US --estimate   # count judge requests first, no cost
+oiwer-en evaluate --csv data.csv --id-column id --profile en-US --estimate   # count the judge requests, no cost
 oiwer-en evaluate --csv data.csv --id-column id --profile en-US --out scores.csv
 ```
 
-The command prints one row per model (OI-WER, errors, N and plain WER) and writes the same table to `scores.csv`.
-Use `--profile en-IN` for Indian English.
-
-The lattice is saved next to the CSV (`data.lattice.jsonl`), with the judge's votes beside it. If a run stops, run
-the same command again and it continues where it left off. Models are added in column order; pass
-`--models "model-a,model-b"` to set the order.
-
-## How it works
-
-For each model, clip by clip:
-
-1. **Normalise** both texts: lowercase, punctuation and markup removed. No word is changed or dropped.
-2. **Find the differences** (regions) between the model text and the reference.
-3. **Already in the lattice?** If a form accepted for an earlier model covers the region: no judge call, no error.
-4. **Already rejected?** If an earlier model wrote the same words at the same place and they were rejected, that
-   verdict is reused: no judge call, the same charge.
-5. **Otherwise ask the judge** once (gemini-3.6-flash, thinking `low`, temperature 0).
-   - Accepted: the model's words join the clip's lattice.
-   - Rejected: only the real errors are charged. The judge's corrected text keeps any allowed parts.
-6. **Score every model** on the final lattice: the path with the fewest errors.
-
-**OI-WER = errors ÷ N × 100**, where N is the number of reference words on the chosen path.
-
-**Cost.** Each region costs at most one call, and only new regions are sent. The rules part of the prompt (about
-2,900 tokens, the same in every request) is kept in a Gemini context cache, so each call sends only the region part.
-`--estimate` counts the calls before anything is sent. `--no-cache`, `--no-reuse`, `--votes 2` and
-`--temperature none` switch back to the older, more expensive settings.
-
-## Scoring without an API key
-
-A lattice is a list of slots, and each slot lists the accepted forms. Say this is the lattice after judging the
-reference `Um, so- so we're leaving at two thirty, all right?`:
-
-```python
-from oiwer_en import plain_wer, score
-
-lattice = [["um so- so", "so- so", "so"],   # the hesitation and the restart may be left out
-           ["we're", "we are"],
-           ["leaving"], ["at"],
-           ["two thirty", "2:30"],
-           ["all right", "alright"]]
-
-score("So we are leaving at 2:30, alright?", lattice)          # errors 0, N 7 -> 0.0
-score("So we're leaving at 3:30, alright?", lattice)           # errors 1, N 6 -> 16.67  (3:30 is a wrong time)
-score("So we're leaving at 2:30 tonight, alright?", lattice)   # errors 1, N 6 -> 16.67  ("tonight" was added)
-
-plain_wer("So we are leaving at 2:30, alright?",
-          "Um, so- so we're leaving at two thirty, all right?")  # errors 8: what plain WER would charge
+```text
+[1/3] model-a: 3 regions, 0 already in the lattice, 0 already rejected (reused), 3 judged (3 requests), 3 new forms
+[2/3] model-b: 3 regions, 0 already in the lattice, 0 already rejected (reused), 3 judged (3 requests), 2 new forms
+[3/3] model-c: 3 regions, 2 already in the lattice, 0 already rejected (reused), 1 judged (1 requests), 0 new forms
+shared lattice: data.lattice.jsonl (judge gemini-3.6-flash/low/j20-en-US/x1/t0)
+model     OI-WER   errors        N  plain WER
+model-a    0.000        0       14     31.250
+model-b   13.333        2       15     31.250
+model-c    6.667        1       15     25.000
 ```
 
-From the command line:
+Use `--profile en-IN` for Indian English. The lattice is saved next to the CSV (`data.lattice.jsonl`) with the
+judge's votes beside it; if a run stops, the same command continues where it left off. Models are added in column
+order, or in the order given with `--models "model-a,model-b"`.
+
+## Example: how the lattice is built
+
+The run above, step by step.
+
+**1. The base lattice** is the normalised reference: one slot per word, each with one accepted form.
+
+```json
+[["we"], ["are"], ["meeting"], ["their"], ["team"], ["at"], ["the"], ["colour"], ["lab"], ["on"],
+ ["monday"], ["to"], ["review"], ["two"], ["hundred"], ["reports"]]
+```
+
+**2. Each model's differences go to the judge**, one region at a time. A region that an earlier model's accepted
+form already covers is not sent again (model-c's `we're` and `color`).
+
+| model | reference → model | judge | effect |
+|---|---|---|---|
+| model-a | `we are` → `we're` | ACCEPT (contraction) | `we're` joins the lattice |
+| model-a | `colour` → `color` | ACCEPT (spelling) | `color` joins the lattice |
+| model-a | `two hundred` → `200` | ACCEPT (number) | `200` joins the lattice |
+| model-b | `their` → `there` | ACCEPT (same sound) | `there` joins the lattice |
+| model-b | `on` → `in` | REJECT (different word) | 1 error |
+| model-b | `two hundred reports` → `200 report` | REJECT, corrected to `200 reports` | 1 error: only `report` is wrong, `200` is fine |
+| model-c | `their` → `the` | REJECT (different word) | 1 error |
+| model-c | `we are` → `we're`, `colour` → `color` | already in the lattice | no judge call |
+
+**3. The final lattice** holds every accepted form, shared by all models:
+
+```mermaid
+flowchart LR
+    s1["we are<br/>we're"] --> s2["meeting"] --> s3["their<br/>there"] --> s4["team"] --> s5["at"] --> s6["the"]
+    s6 --> s7["colour<br/>color"] --> s8["lab"] --> s9["on"] --> s10["monday"] --> s11["to"] --> s12["review"]
+    s12 --> s13["two hundred reports<br/>200 reports"]
+    classDef judged fill:#e8f1fb,stroke:#3b78c3
+    class s1,s3,s7,s13 judged
+```
+
+The same lattice as JSON (a list of slots, each a list of accepted forms):
+
+```json
+[["we are", "we're"], ["meeting"], ["their", "there"], ["team"], ["at"], ["the"], ["colour", "color"],
+ ["lab"], ["on"], ["monday"], ["to"], ["review"], ["two hundred reports", "200 reports"]]
+```
+
+It is saved as JSONL: a header line with the profile, the judge and the models in order, then one line per form
+(`tok` = the reference words it covers) and one line per rejected region, which later models reuse.
+
+```json
+{"type": "header", "format": "oiwer-en/shared-lattice/2", "profile": "en-US", "judge": "gemini-3.6-flash/low/j20-en-US/x1/t0", "models": ["model-a", "model-b", "model-c"]}
+{"type": "form", "clip": "c1", "tok": [0, 2], "form": ["we're"], "cls": "accepted", "source": "model-a"}
+{"type": "form", "clip": "c1", "tok": [7, 8], "form": ["color"], "cls": "accepted", "source": "model-a"}
+{"type": "form", "clip": "c1", "tok": [13, 15], "form": ["200"], "cls": "accepted", "source": "model-a"}
+{"type": "form", "clip": "c1", "tok": [3, 4], "form": ["there"], "cls": "accepted", "source": "model-b"}
+{"type": "form", "clip": "c1", "tok": [13, 16], "form": ["200", "reports"], "cls": "corrected", "source": "model-b"}
+```
+
+**4. Every model is scored** on the final lattice: the path with the fewest errors (insertion, deletion and
+substitution count 1 each). **OI-WER = errors ÷ N × 100**, where N is the number of words on that path, so it can
+differ between models (`we're` and `200` are one word each).
+
+| model | output | plain WER | OI-WER | errors |
+|---|---|---:|---:|---|
+| model-a | We're meeting their team at the color lab on Monday to review 200 reports. | 31.25 | **0.00** | none |
+| model-b | We are meeting there team at the colour lab in Monday to review 200 report. | 31.25 | **13.33** | `in`, `report` |
+| model-c | We're meeting the team at the color lab on Monday to review two hundred reports. | 25.00 | **6.67** | `the` |
+
+## Scoring with a lattice
+
+No API key is needed to score against a lattice you already have.
+
+```python
+from oiwer_en import score
+
+lattice = [["we are", "we're"], ["meeting"], ["their", "there"], ["team"], ["at"], ["the"],
+           ["colour", "color"], ["lab"], ["on"], ["monday"], ["to"], ["review"],
+           ["two hundred reports", "200 reports"]]
+
+s = score("We are meeting there team at the colour lab in Monday to review 200 report.", lattice)
+s.errors, s.n, round(s.oiwer, 2)        # (2, 15, 13.33)
+```
 
 ```bash
-oiwer-en score --lattice lattice.json --hypothesis "So we're leaving at 3:30, alright?"
-oiwer-en normalize "I dont know, it's 2:30"
-oiwer-en prompt --profile en-IN        # print the judge prompt (the full rules)
+oiwer-en score --lattice lattice.json --hypothesis "We're meeting the team at the color lab on Monday to review 200 reports."
+oiwer-en normalize "We're meeting at 2:30, aren't we?"
+oiwer-en prompt --profile en-IN          # print the judge prompt: the full rules
 ```
 
 ## Python API
@@ -108,12 +142,12 @@ oiwer-en prompt --profile en-IN        # print the judge prompt (the full rules)
 ```python
 from oiwer_en import GeminiJudge, SharedLattice, VoteCache, add_model, corpus_score, score
 
-shared = SharedLattice(profile="en-IN")
-judge = GeminiJudge(profile="en-IN")                     # key: api_key=... or GEMINI_API_KEY
-clips = [("c1", reference_text, model_text), ...]        # (clip id, reference, model output)
+shared = SharedLattice(profile="en-US")
+judge = GeminiJudge(profile="en-US")                       # key: api_key=... or GEMINI_API_KEY
+clips = [("c1", reference_text, model_text), ...]          # (clip id, reference, model output)
 
 add_model(shared, "model-a", clips, judge, VoteCache("votes.jsonl"))
-shared.save("lattice.jsonl")
+shared.save("data.lattice.jsonl")
 
 total = corpus_score(score(hyp, shared.lattice(cid, ref)) for cid, ref, hyp in clips)
 print(total.oiwer)
@@ -123,60 +157,48 @@ print(total.oiwer)
 |---|---|
 | `score(hypothesis, lattice)` | errors, N, ins / del / sub and `.oiwer`; the lattice can be a list, a `Lattice` or a reference string |
 | `plain_wer(hypothesis, reference)` | plain WER with the same normaliser |
-| `normalize(text)` | the normalised tokens |
-| `build_lattice`, `regions` | the base lattice from a reference; the differences the judge is asked about |
+| `normalize(text)` | the normalised words |
+| `build_lattice`, `regions` | the base lattice of a reference; the regions the judge is asked about |
 | `GeminiJudge`, `prompt_template` | the judge and its prompt |
 | `SharedLattice`, `add_model`, `VoteCache`, `corpus_score` | the shared lattice, adding a model, the vote cache, corpus totals |
-| `to_list`, `from_list`, `to_json`, `from_json` | the list-of-slots lattice format |
+| `to_list`, `from_list`, `to_json`, `from_json` | the list-of-slots JSON format |
 
 Command line: `oiwer-en {evaluate, add-model, rescore, score, normalize, prompt}`; `oiwer-en <command> --help` lists
 the options.
 
 ## Rules
 
-The judge prompt is the full set of rules. [docs/RULES.md](docs/RULES.md) lists what is normalised, accepted and
-rejected, with examples. Both profiles share the normaliser, lattice and search. `en-IN` adds:
+The judge prompt is the full set of rules; [docs/RULES.md](docs/RULES.md) lists them with examples. In short:
 
-- Hindi and other Indian-language words in any script or usual spelling;
-- lakh / crore and rupee amounts;
-- ya = yeah;
-- the reference sound "a" / "aa" / "ah", read as a hesitation or an article depending on the sentence;
-- restart copies written in different forms;
-- misspelled English words are errors, not spelling variants.
+- **Accepted:** the same spoken words in another written form: spelling variants, numbers and symbols, contractions,
+  compounds, casual shortenings (`gonna`), and words that sound the same (`their` / `there`, `to` / `two`,
+  `its` / `it's`). Hesitations, laughter, cut-offs and up to 3 repeat copies may be written or left out.
+- **Errors:** any word different, added or missing, a different word form (tense, plural, article), and words that
+  only sound a little alike (`in` / `on`, `cold` / `called`).
+- **Indian English** (`en-IN`) adds: Hindi and other Indian-language words in any script or usual spelling; lakh /
+  crore and rupee amounts; `ya` = `yeah`; a reference `a` / `aa` / `ah` read as a hesitation or an article from the
+  sentence; misspelled English words are errors, even when they sound the same.
 
-| profile | prompt version | judge name |
+| profile | prompt | judge name (stored in the lattice) |
 |---|---|---|
 | `en-US` | `j20` | `gemini-3.6-flash/low/j20-en-US/x1/t0` |
 | `en-IN` | `j20.in4` | `gemini-3.6-flash/low/j20.in4-en-IN/x1/t0` |
 
-The judge's name is stored in the lattice, and a lattice built with one judge refuses verdicts from another.
+A lattice built with one judge refuses verdicts from another.
 
-## Good to know
+## Notes
 
-- **Order matters.** A model is judged only on what earlier models did not already cover. Fix the order with
-  `--models` for runs you want to compare.
-- **N can differ between models.** A model that writes `2:30` is counted on one word there, not two.
-- **The judge is an LLM.** Temperature 0 makes its answers as repeatable as the model allows, not perfectly so. Keep
-  the vote cache to reproduce a run.
-- **A repeat split across two regions** can be over-charged, because each region is judged on its own.
-- **Reference quality matters.** Check your references first: a rejected region the judge flags as a possible
-  reference typo is charged as it stands.
+- **Order matters.** A model is judged only on what earlier models did not already cover; keep the order fixed for
+  runs you want to compare.
+- **Cost.** At most one judge call per region, only for regions not yet covered or rejected; the rules part of the
+  prompt is held in a Gemini context cache. `--estimate` counts the calls first.
+- **The judge is an LLM.** Temperature 0 makes it as repeatable as the model allows; keep the vote cache to reproduce
+  a run.
+- **Check the references first.** A rejected region the judge flags as a possible reference typo is charged as it
+  stands.
 
-## Development
+## License
 
-```bash
-git clone https://github.com/VoiceArenaAI/oiwer-en.git && cd oiwer-en
-pip install -e ".[dev]"
-ruff check . && ruff format --check .
-pytest -q
-```
-
-Layout: `src/oiwer_en/` (`normalize`, `builder` and `lattice` for the answer key, `align` and `search` for scoring,
-`regions` and `judge` for the LLM judge, `shared` for the shared lattice, `cli`), `tests/`, `docs/RULES.md`.
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
-
-## Acknowledgements and license
-
-The lattice format and search follow the OI-WER scorer of the Voice of India benchmark
+MIT, see [LICENSE](LICENSE). The lattice format and search follow the OI-WER scorer of the Voice of India benchmark
 ([voi_oiwer](https://github.com/JoshTalks/voi_oiwer), [arXiv:2604.19151](https://arxiv.org/abs/2604.19151)), which
-builds on [arXiv:2603.00941](https://arxiv.org/abs/2603.00941). Released under the [MIT license](LICENSE).
+builds on [arXiv:2603.00941](https://arxiv.org/abs/2603.00941). Changes: [CHANGELOG.md](CHANGELOG.md).
