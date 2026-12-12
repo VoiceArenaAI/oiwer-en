@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local data, lattices and judge votes (never committed)
+*.csv
+*.jsonl
+.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
