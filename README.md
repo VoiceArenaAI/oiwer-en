@@ -1,8 +1,7 @@
 <h1 align="center">oiwer-en</h1>
 
 <p align="center">
-  <b>OI-WER and OI-CER for English speech recognition</b><br>
-  US English · Indian English
+  <b>OI-WER and OI-CER for English speech recognition</b>
 </p>
 
 <p align="center">
@@ -11,8 +10,7 @@
 
 <p align="center"><sub>
 Two clips from the Voice Arena public test sets. Each column is a slot of the lattice; green marks the form the model
-matched, grey shows the reference's own spelling, +n counts further accepted forms. Top: every word is right, but
-standard WER counts 4 errors. Bottom: the one real error is <i>bargain</i> heard as <i>again</i> (red).
+matched, grey shows the reference's own spelling, +n counts further accepted forms.
 </sub></p>
 
 ## What it does
