@@ -131,8 +131,11 @@ Full rules with examples: [docs/RULES.md](docs/RULES.md)
 
 | profile | prompt | judge |
 |---|---|---|
-| `en-US` | `j20` | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
-| `en-IN` | `j20.in4` | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
+| `en-US` | [`j20`](docs/prompts/j20-en-US.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
+| `en-IN` | [`j20.in4`](docs/prompts/j20.in4-en-IN.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
+
+The prompt files are the full text sent to the judge; `{...}` is filled in for each region.
+Print one with `oiwer-en prompt --profile en-IN`.
 
 > [!NOTE]
 > - **Order matters:** later models reuse earlier verdicts. Keep the order fixed when comparing runs.
