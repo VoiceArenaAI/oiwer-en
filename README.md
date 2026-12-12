@@ -66,29 +66,39 @@ oiwer-en evaluate --csv data.csv --profile en-US
 - **REJECT**: only the real error is charged, and the verdict is reused
 - **Already seen**: no new judge call
 
-<details>
-<summary><b>The same lattice as JSON</b></summary>
+## Passing a lattice
 
-```json
-[["we are", "we're"], ["meeting"], ["their", "there"], ["team"], ["at"], ["the"],
- ["colour", "color"], ["lab"], ["on"], ["monday"], ["to"], ["review"],
- ["two hundred reports", "200 reports"]]
-```
+`score()` and `oicer()` take the lattice in three ways:
 
-Score any text against it, with no API key:
+| input | what it is | use it for |
+|---|---|---|
+| **reference string** | one slot per reference word, no other forms | plain WER with the same normaliser |
+| **`Lattice` object** | reference words + every form the judge accepted, from the store | the real scores (`evaluate`, `rescore` use this) |
+| **JSON list of slots** | `[["we are", "we're"], ["meeting"], ...]`, the `voi_oiwer` format | scoring by hand against a saved lattice |
 
 ```python
-import json
-from oiwer_en import oicer, score
+from oiwer_en import SharedLattice, oicer, score, to_json
 
-lattice = json.load(open("lattice.json"))
+ref = "We are meeting their team at the colour lab on Monday to review two hundred reports."
 text = "We are meeting there team at the colour lab in Monday to review 200 report."
-s = score(text, lattice)
-print(s.errors, s.n, round(s.oiwer, 2))   # 2 15 13.33
-print(round(oicer(text, lattice).oicer, 2))   # 2.67
+
+score(text, ref).oiwer                              # 31.25  reference string: plain WER
+
+lat = SharedLattice.load("data.lattice.jsonl").lattice("0", ref)    # store written by evaluate; "0" = first row
+score(text, lat).oiwer, oicer(text, lat).oicer      # 13.33, 2.67
+
+to_json(lat)                                        # the same lattice as a JSON list:
+# [["we are", "we're"], ["meeting"], ["their", "there"], ["team"], ["at"], ["the"],
+#  ["colour", "color"], ["lab"], ["on"], ["monday"], ["to"], ["review"],
+#  ["two hundred reports", "200 reports"]]
 ```
 
-</details>
+Row ids are the row numbers (`"0"`, `"1"`, ...), or the values of `--id-column`.
+From the command line: `oiwer-en score --lattice lattice.json --hypothesis "..."`.
+
+> [!NOTE]
+> A JSON list keeps the forms but not which one is the reference's own. OI-WER is the same either way; OI-CER can
+> differ slightly when two paths tie on word errors. Use the store (`evaluate`, `rescore`) for published numbers.
 
 ## Metrics
 
