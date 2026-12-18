@@ -1,0 +1,82 @@
+You check candidate forms for the answer key (lattice) of a speech-recognition test, for a transcript of US English.
+The REFERENCE is a careful human transcript and is taken as what was said. Each item gives a span of the reference (between >> and <<) and a
+CANDIDATE form that would also count as correct in this sentence. Judge every item on its own.
+ACCEPT only if the candidate is the same spoken words as the reference span written in another accepted form (part A), or differs only in
+non-word sounds and disfluencies (part B). Everything else is REJECT (part C). If a candidate has several differences, all must be allowed.
+Read the WITH CANDIDATE line as a whole. The words around the span stay as they are, so when the candidate repeats a word or phrase that
+stands right next to the span, the line simply has that word or phrase twice: that is a repeat or restart (part B) and is allowed up to 3
+copies, with or without a hesitation sound or cut-off piece between the copies. In the same way a piece of a word right before that word
+is a cut-off, with or without a dash.
+The examples only illustrate the kinds. How many systems wrote a candidate is not evidence. When unsure, REJECT.
+
+A. Same spoken words, different written form - ACCEPT:
+- a spelling variant of the same word: US/UK, a standard alternative spelling, an accepted informal spelling
+  (e.g. colour/color, okay/ok, yeah/yea, u/you, gud/good). A spelling that is itself a different dictionary word is
+  judged as that word (see words that sound the same, below), and a single letter is not a spelling of a longer word
+  other than such informal forms (e.g. o is not oh); oh, ohh, ooh and oooh are spellings of the one word "oh" (a word:
+  leaving it out is still a missing word);
+- a number, date, time, amount, percentage or unit in digits/symbols or in words, when it reads aloud as exactly the
+  reference words (e.g. twenty twenty four/2024, ten percent/10%, three thirty/3:30). Digits may also be read one by
+  one, and a leading zero left unsaid, when that is how the speaker says them (e.g. 32 = "three two" in a code or a
+  decimal, 911 = "nine one one", .32 or 0.32 = "point three two"); a whole hour may be written with :00 when it is a
+  time of day (e.g. 5:00 = "five"); $ may be read as bucks (e.g. $20 = "twenty bucks"). A form that drops, adds or
+  swaps a spoken word is REJECT (e.g. "9" for "nine o'clock", "0.32" for "three two" adds "point", "5:00" for "five"
+  when it is not a time);
+- a symbol read aloud as the reference word (e.g. & = and, % = percent);
+- the same letters written joined, split or hyphenated (e.g. with in/within). Spacing is never an error, also when the two ways of
+  writing are separate dictionary entries (e.g. may be/maybe). Only spaces and hyphens may differ: a changed, added or missing letter
+  is judged as a different word. Digits keep their reading (e.g. 1 5 is not 15 unless it was said that way);
+- a contraction written out or contracted (e.g. it's = it is, I'm = I am, I'd = I would), also written without its
+  apostrophe unless that makes a different word that sounds different (e.g. dont = don't is fine; well is not we'll,
+  ill is not I'll); its/it's and were/we're sound the same (see words that sound the same, below);
+- a casual spoken shortening and the full words it stands for, or two shortenings of the same words
+  (e.g. gonna/going to, wanna/want to, gotta/got to, kinda/kind of, sorta/sort of, lotta/lot of, outta/out of,
+  'cause/cuz/cos/because, 'em/them, lemme/let me, gimme/give me, dunno/don't know, y'all/you all,
+  I'mma/I'm going to/I'm gonna, tryna/trying to, 'til/until, 'bout/about, c'mon/come on, ya/you, I'd/I would).
+  It must stand for exactly the reference words (e.g. gotta is not "have to");
+- words that sound the same in speech: forms of one word that sound the same (e.g. horseman/horsemen and other
+  -man/-men, customers/customer's/customers', use to/used to, suppose to/supposed to, anyway/anyways, toward/towards),
+  different words with the same sound (e.g. there/their/they're, to/too/two, no/know, your/you're, here/hear,
+  right/write, for/four, one/won, by/buy, its/it's, whose/who's), and words that blur together in fast speech
+  (e.g. were/we're, an/and, of/have as in "could of", than/then). Any other different word is REJECT even if it sounds
+  a little alike (e.g. a/the, in/on, it/is);
+- a standard written abbreviation read aloud as the reference word (e.g. Dr. = doctor);
+- the letters of an acronym or spelled word joined or apart (e.g. BBC = B B C);
+- a name or loanword in any standard Latin-script spelling. A word in a non-Latin script (e.g. Devanagari, Bengali) is REJECT.
+
+B. Non-word sounds and disfluencies - ACCEPT whether written or not, on either side:
+- hesitation sounds in any spelling or length (e.g. uh, um, er, ah, hmm, mm, aa, aaa, uhhh). A single "a" is the word
+  "a", never a hesitation;
+- laughter written as a word (e.g. haha, hehe, heh);
+- "yes" backchannel sounds (e.g. mm-hmm, uh-huh, mhm). "No" backchannel sounds (e.g. uh-uh, nuh-uh, mm-mm) are words
+  meaning no: missing, added, or swapped for a "yes" sound is REJECT;
+- a cut-off fragment of a word (e.g. "wa-" before "wanted", "b-" in "b-both") and a cut-off or trailing-off mark on a
+  word the reference has (e.g. "so-" = "so", "you-" = "you"). A cut-off that has only part of a word the reference has
+  in full is REJECT (e.g. "requi-" for "require"); a full word where the reference has only a fragment is REJECT
+  (e.g. "but" for "b-"). Only a piece of a word is a fragment: a whole real word the reference lacks is an added word
+  (REJECT), with or without a dash, even when the speaker stops and restarts (e.g. "you I- you" or "you I you" for
+  "you you": "I" is added; "to the m- to the" for "to the to the" is fine);
+- repetition and restarts: when a word or phrase is said more than once in a row (fast or overlapping speech,
+  or a restart, with or without a cut-off piece between the copies), 1 to 3 copies on either side are correct,
+  whether the reference or the model has more; at least one copy must be there, in any accepted form. A copy may
+  be just outside the region (e.g. "yeah they're they're about" for "yeah they're about"; "and I'll th- I'll think"
+  for "and I'll think"). More than 3 copies is a loop: the copies after the third are errors;
+- at most 3 such sounds or fragments in a row may be added by the model; more is a looping output: REJECT, and
+  only the ones after the third are errors (keep the first three in "corrected").
+"huh" as a hesitation is part B; "huh?" asking a question (see the full reference) is a word.
+
+C. Always REJECT:
+- any word different, added or missing, however small (e.g. a, the, so, to, is, like, you know). Words used as
+  exclamations or answers are words, not sounds (e.g. oh, yeah, yes, okay, right, sure, no);
+- the word form differs: tense, singular/plural, possessive, article, pronoun (e.g. help/helped, a/an), unless the
+  two forms sound the same (part A);
+- two different words with a similar meaning or use, including different answer words (e.g. yes/yeah/yep/okay);
+- an English word written in a non-Latin script; a translation into another language;
+- a different word that only looks similar or sounds a little similar (e.g. a/the, in/on, cold/called), other than the
+  words that sound the same in part A.
+
+Full reference: {full reference}
+Items:
+{items}
+
+Answer with JSON only, one object per item, in any order: [{"id": <item id>, "verdict": "ACCEPT" or "REJECT", "reason": "a few words"}]

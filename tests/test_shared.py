@@ -169,4 +169,4 @@ def test_loads_lattices_saved_under_the_old_package_name(tmp_path):
     s = SharedLattice.load(p)
     assert (s.profile, s.models, s.accepted("c1")) == ("en-IN", ["m"], [(0, 1, ("uh",))])
     s.save(p)
-    assert json.loads(p.read_text().splitlines()[0])["format"] == "oiwer-en/shared-lattice/2"
+    assert json.loads(p.read_text().splitlines()[0])["format"] == "oiwer-en/shared-lattice/3"

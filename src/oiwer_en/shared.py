@@ -16,10 +16,14 @@ Adding a model, per clip:
 
 The order of models matters: what a model is judged on depends on the models added before it.
 
-Store format (JSONL): a header line {"type": "header", "format": ..., "profile", "judge", "models"}, one line per
-form {"type": "form", "clip", "tok": [start, end], "form": [words], "cls": "accepted" | "corrected", "source"} and one
-line per rejected region {"type": "rejected", "clip", "tok", "hyp": [words], "verdict": {...}, "source"}.
-tok are offsets in the normalised reference words of the clip.
+This is the "judge" method. The "verified" method (verified.py: base lattice from every model output, each form
+verified by majority vote) uses the same store and the same scoring.
+
+Store format (JSONL): a header line {"type": "header", "format": ..., "profile", "judge", "method", "models"}, one line
+per form {"type": "form", "clip", "tok": [start, end], "form": [words], "cls": "accepted" | "corrected", "source"},
+one line per rejected region {"type": "rejected", "clip", "tok", "hyp": [words], "verdict": {...}, "source"} and, for
+the verified method, one line per verified candidate {"type": "checked", "clip", "tok", "form", "accept", "votes",
+"source"}. tok are offsets in the normalised reference words of the clip.
 """
 
 from __future__ import annotations
@@ -37,9 +41,10 @@ from .judge import combine, outcome
 from .lattice import Lattice
 from .regions import covered, find_regions
 
-FORMAT = "oiwer-en/shared-lattice/2"
+FORMAT = "oiwer-en/shared-lattice/3"
 READS = (
     FORMAT,
+    "oiwer-en/shared-lattice/2",
     "oiwer-en/shared-lattice/1",
     "voi-oiwer-en/shared-lattice/1",
     "voi-oiwer-en/shared-lattice/2",
@@ -52,6 +57,8 @@ class SharedLattice:
             raise ValueError(f"profile must be en-US or en-IN, not {profile!r}")
         self.profile = profile
         self.judge = judge  # judge name the lattice was built with (set by the first add_model)
+        self.method: str | None = None  # "judge" (add_model) or "verified" (verified.build_base / add_model_verified)
+        self.checked: dict[tuple, dict] = {}  # verified method: (clip, start, end, form) -> {"accept", "votes", ...}
         self.models: list[str] = []  # models added, in order
         self.forms: dict[str, list[dict]] = {}  # clip id -> forms, in the order they were added
         self.rejected: dict[tuple, dict] = {}  # (clip, tok_start, tok_end, model words) -> the REJECT verdict, reused
@@ -100,6 +107,11 @@ class SharedLattice:
                 source=source,
             )
 
+    def record(self, results: dict, votes: int, source: str = "") -> None:
+        """verified method: remember each candidate's votes {(clip, start, end, form): accept votes}"""
+        for (clip, a, b, form), n in results.items():
+            self.checked[(str(clip), a, b, tuple(form))] = {"accept": int(n), "votes": int(votes), "source": source}
+
     def lattice(self, clip, reference: str) -> Lattice:
         """the clip's shared lattice: the reference words plus every form added for it"""
         return build(reference, BuildOptions(profile=self.profile), accepted=self.accepted(clip))
@@ -121,6 +133,7 @@ class SharedLattice:
                         "format": FORMAT,
                         "profile": self.profile,
                         "judge": self.judge,
+                        "method": self.method,
                         "models": self.models,
                     },
                     ensure_ascii=False,
@@ -145,6 +158,13 @@ class SharedLattice:
                     )
                     + "\n"
                 )
+            for (clip, a, b, form), v in self.checked.items():
+                f.write(
+                    json.dumps(
+                        {"type": "checked", "clip": clip, "tok": [a, b], "form": list(form), **v}, ensure_ascii=False
+                    )
+                    + "\n"
+                )
         tmp.replace(p)
 
     @classmethod
@@ -155,7 +175,13 @@ class SharedLattice:
         h = lines[0]
         s = cls(h["profile"], h.get("judge"))
         s.models = list(h.get("models") or [])
+        s.method = h.get("method") or ("judge" if s.models else None)
         for x in lines[1:]:
+            if x.get("type") == "checked":
+                s.checked[(x["clip"], x["tok"][0], x["tok"][1], tuple(x["form"]))] = {
+                    k: x.get(k) for k in ("accept", "votes", "source")
+                }
+                continue
             if x.get("type") == "rejected":
                 s.rejected[(x["clip"], x["tok"][0], x["tok"][1], tuple(x["hyp"]))] = dict(
                     x["verdict"], source=x.get("source", "")
@@ -271,6 +297,8 @@ def add_model(
     .prompt(case, ref, hyp) and .one(prompt))."""
     if model in shared.models:
         raise ValueError(f"{model!r} is already in the shared lattice")
+    if shared.method not in (None, "judge"):
+        raise ValueError(f"the store was built with the {shared.method!r} method: use add_model_verified")
     if shared.judge and shared.judge != judge.name:
         raise ValueError(f"judge {judge.name} differs from the shared lattice's ({shared.judge}): start a new lattice")
     if getattr(judge, "profile", shared.profile) != shared.profile:
@@ -320,5 +348,6 @@ def add_model(
             )
         )
     shared.judge = judge.name
+    shared.method = "judge"
     shared.models.append(model)
     return rep

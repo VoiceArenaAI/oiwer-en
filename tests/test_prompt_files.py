@@ -13,3 +13,13 @@ def test_prompt_files_match_the_code(profile, name):
     if not path.exists():  # an installed package without the docs folder
         pytest.skip("docs/prompts not available")
     assert path.read_text(encoding="utf-8").rstrip("\n") == prompt_template(profile)
+
+
+@pytest.mark.parametrize("stage", ["base", "add", "verify"])
+def test_verified_prompt_files_match_the_code(stage):
+    from oiwer_en.verified import prompt_templates
+
+    path = DOCS / f"v1-{stage}-en-US.txt"
+    if not path.exists():
+        pytest.skip("docs/prompts not available")
+    assert path.read_text(encoding="utf-8").rstrip("\n") == prompt_templates("en-US")[stage]
