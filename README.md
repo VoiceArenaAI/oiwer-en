@@ -17,7 +17,11 @@ matched, grey shows the reference's own spelling, +n counts further accepted for
 
 - **Same spoken words, other written form**: not an error (`we're` / `we are`, `colour` / `color`, `200` / `two hundred`)
 - **Different, missing or extra word**: an error
-- **An LLM judge** decides each difference once; accepted forms join the clip's lattice
+- **Code and an LLM only propose** forms; a form joins the clip's lattice only after an LLM **verifies** it
+  in its sentence (3 votes, majority)
+- **The base lattice comes from every model at once**, so the order of the models does not matter
+- **Word by word**: each option covers one word, or the few words that belong together (`going to` / `gonna`)
+- **Spacing is never an error**: `within` / `with in`, `maybe` / `may be`
 - **Every model is scored on the same lattice**
 - **Two numbers**: OI-WER (words) and OI-CER (characters, on the same alignment)
 
@@ -36,7 +40,7 @@ Python 3.10+. Scoring only, without the judge: `pip install oiwer-en`.
 **2.** Run:
 
 ```bash
-export GEMINI_API_KEY=...
+export OPENROUTER_API_KEY=...
 oiwer-en evaluate --csv data.csv --profile en-US
 ```
 
@@ -52,6 +56,32 @@ oiwer-en evaluate --csv data.csv --profile en-US
 > - Add `--estimate` to count the judge calls first, at no cost.
 > - Use `--profile en-IN` for Indian English.
 > - Stopped? Run the same command again: it resumes.
+> - `--backend gemini` uses the Gemini API (`GEMINI_API_KEY`) instead of OpenRouter.
+> - `--accent "Nigerian English"` (or `--accent-column`) tells the LLM which variety of English it hears.
+
+## Building the lattice
+
+| step | what happens | command |
+|---|---|---|
+| **1. base step** | the LLM sees the reference and every model's output (names hidden) and lists other written forms of reference words | `build-base` (or `evaluate` on a new store) |
+| **2. differences** | every difference of every output from the reference is cut word by word into candidates | |
+| **3. verification** | each candidate is shown in its sentence; 3 independent votes, **ACCEPT by majority** | |
+| **4. joining** | where a piece was rejected, the pieces that touch it are verified again as one form (`going to` / `gonna`) | |
+| **5. scoring** | only accepted forms are in the lattice; every model is scored on it | `rescore` |
+| **new model** | **add step**: the LLM sees the reference, the current lattice and the new output; its uncovered differences too; then steps 3 to 5 | `add-model` |
+
+- A candidate's votes are kept in the store, so it is never sent twice
+- A new model whose output is already a path through the lattice costs nothing
+- The lattice only grows: adding a model never raises another model's errors
+
+```bash
+oiwer-en build-base --csv data.csv --store shared.jsonl --estimate     # requests first, no cost
+oiwer-en build-base --csv data.csv --store shared.jsonl
+oiwer-en add-model  --csv data.csv --store shared.jsonl --model new-asr
+oiwer-en prompt --stage base | add | verify                            # the prompts
+```
+
+The 0.1 method (each model's differences judged in turn, one vote) is still there: `--method judge`.
 
 ## The lattice
 
@@ -60,9 +90,9 @@ oiwer-en evaluate --csv data.csv --profile en-US
 </p>
 
 - **Starts** as the reference words
-- **ACCEPT**: the model's form is added, and is correct for every later model
-- **REJECT**: only the real error is charged, and the verdict is reused
-- **Already seen**: no new judge call
+- **ACCEPT**: the form is added, and is correct for every model
+- **REJECT**: the form stays out; each wrong word is charged on its own
+- **Already seen**: no new LLM call
 
 ## Passing a lattice
 
@@ -125,18 +155,21 @@ The rules were defined by an LLM and verified by human reviewers on many real tr
 
 Full rules with examples: [docs/RULES.md](docs/RULES.md)
 
-## Judge
+## LLM
 
-| profile | prompt | judge |
-|---|---|---|
-| `en-US` | [`j20`](docs/prompts/j20-en-US.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
-| `en-IN` | [`j20.in4`](docs/prompts/j20.in4-en-IN.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
+| method | step | prompt | model |
+|---|---|---|---|
+| `verified` (default) | base | [`v1-base`](docs/prompts/v1-base-en-US.txt) | Gemini 3.8 Flash · thinking low · temperature 0 |
+| | add | [`v1-add`](docs/prompts/v1-add-en-US.txt) | Gemini 3.8 Flash · thinking low · temperature 0 |
+| | verify | [`v1-verify`](docs/prompts/v1-verify-en-US.txt) | Gemini 3.8 Flash · thinking low · 3 votes at temperature 1 · majority |
+| `judge` | `en-US` | [`j20`](docs/prompts/j20-en-US.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
+| | `en-IN` | [`j20.in4`](docs/prompts/j20.in4-en-IN.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
 
-The prompt files are the full text sent to the judge; `{...}` is filled in for each region.
-Print one with `oiwer-en prompt --profile en-IN`.
+The prompt files are the full text sent to the LLM; `{...}` is filled in for each clip.
+Print one with `oiwer-en prompt --stage verify` (or `--profile en-IN` for the judge prompt).
 
 > [!NOTE]
-> - **Order matters:** later models reuse earlier verdicts. Keep the order fixed when comparing runs.
+> - **One store, one method:** a store keeps the method, model and vote count it was built with.
 > - **Check your references first:** a wrong reference makes a correct model look wrong.
 
 ## License

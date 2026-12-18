@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Verified lattice (`verified.py`), the default method: the base lattice is built from the reference and every model's
+  output (base step), each candidate form is verified in its sentence by 3 independent LLM votes and enters the lattice
+  only on a majority; a later model goes through an add step (reference + current lattice + its output) and the same
+  verification. Prompts `v1-base`, `v1-add`, `v1-verify` in `docs/prompts/`.
+- Word-by-word candidates (`word_pieces`): a differing phrase is cut into one piece per word; words that belong together
+  (`maybe` / `may be`, `it's` / `it is`) stay one piece, a dropped or added repeat copy is one piece on a whole copy,
+  and touching pieces around a rejected piece are verified again as one form (`going to` / `gonna`).
+- Spacing is never an error: the same letters written joined, spaced or hyphenated are the same words (verify prompt).
+- LLM clients (`llm.py`): OpenRouter (default, `OPENROUTER_API_KEY`) and the Gemini API; default model Gemini 3.8
+  Flash, thinking low. Every answer is cached as it arrives, so a stopped run resumes.
+- Command line: `build-base`; `--method verified|judge`, `--backend`, `--llm-model`, `--accent`, `--accent-column`;
+  `prompt --stage base|add|verify`.
+
+### Changed
+
+- `evaluate` and `add-model` use the verified method on a new store (`--method judge` for the 0.1 method). An existing
+  store keeps its method.
+- Store format `oiwer-en/shared-lattice/3`: the header records the method; verified candidates are stored with their
+  votes. Stores of format 2 are still read.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

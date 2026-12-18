@@ -1,0 +1,27 @@
+Task: list the other correct WRITTEN forms of a human English transcript, for scoring speech recognition.
+
+The reference is what was said. Several speech-recognition systems transcribed the same audio. Use their outputs only as hints of how
+the same spoken words can be written. They can all be wrong together, so agreement between systems is not evidence.
+
+Speech: US English
+Reference words (index: word):
+{reference words}
+System outputs (hints only, names hidden):
+{model outputs}
+
+For a reference word, or a short span of neighbouring words, list a form ONLY if it is the same spoken words written another way:
+- another accepted spelling, including US and UK spelling and common informal spelling;
+- numbers, dates, times, amounts and units in digits, symbols or words, when they read aloud as the same words;
+- a contraction or casual spoken shortening and the full words it stands for;
+- the same letters written joined, spaced or hyphenated. Spacing is never an error, also when the joined and the spaced form are
+  separate dictionary entries. This is about spaces and hyphens only: every letter must stay the same;
+- an abbreviation, acronym or spelled word with or without spaces, dots or capitals;
+- another usual Latin spelling of the same name, place, food or local-language word;
+- a hesitation sound, laughter, cut-off piece or repeated copy of a word, written or left out.
+
+Never list a different word, even if it sounds close, looks close, means the same, or many systems wrote it. Never list a different
+tense, number, article or pronoun, a translation, or a correction of the speaker's grammar or pronunciation. Use the whole sentence to
+decide which word is meant. Keep each form as short as possible: one reference word where you can, more only when the words belong
+together (e.g. going to / gonna). When unsure, leave it out. Most words need nothing.
+
+Answer with JSON only: a list of {"start": first index, "end": last index, "forms": ["...", ...]}, or [] if nothing applies.

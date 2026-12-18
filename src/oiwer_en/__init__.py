@@ -7,9 +7,10 @@
     oicer("So we are leaving at 2:30", lattice).oicer   # 0.0, the character error rate on the same lattice
 
 The reference is a lattice: one slot per reference word, and every other accepted written form of the same spoken
-words is a form over exactly the slots it covers. The base lattice is the normalised reference words; extra forms come
-only from judge verdicts (judge.py), shared by every model scored on the clip (shared.py). The score is the
-minimum-error path through the lattice; N = the reference words on that path.
+words is a form over exactly the slots it covers. Extra forms enter only after an LLM verdict and are shared by every
+model scored on the clip: by default (verified.py) the base lattice is built from the reference and every model's
+output, and each form is verified by majority vote; the 0.1 method judges each model's differences in turn
+(judge.py, shared.py). The score is the minimum-error path through the lattice; N = the reference words on that path.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from .lattice import Lattice, Slot, Span, in_lattice, lattice_list, plain_lattic
 from .normalize import normalize
 from .regions import Case, covered, find_regions
 from .shared import AddReport, SharedLattice, VoteCache, add_model, judge_prompts, plan_model
+from .verified import AnswerCache, VerifyReport, add_model_verified, build_base, word_pieces
 
 __version__ = "0.1.0"
 
@@ -34,6 +36,7 @@ __all__ = [
     "JUDGE_MODEL",
     "PROMPT_VERSION",
     "AddReport",
+    "AnswerCache",
     "BuildOptions",
     "Case",
     "CharScore",
@@ -43,10 +46,13 @@ __all__ = [
     "SharedLattice",
     "Slot",
     "Span",
+    "VerifyReport",
     "VoteCache",
     "__version__",
     "add_judge_forms",
     "add_model",
+    "add_model_verified",
+    "build_base",
     "build_lattice",
     "build_prompt",
     "combine",
@@ -68,6 +74,7 @@ __all__ = [
     "score",
     "to_json",
     "to_list",
+    "word_pieces",
 ]
 
 
