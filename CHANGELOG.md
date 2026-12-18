@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format is based on
 ### Added
 
 - Verified lattice (`verified.py`), the default method: the base lattice is built from the reference and every model's
-  output (base step), each candidate form is verified in its sentence by 3 independent LLM votes and enters the lattice
-  only on a majority; a later model goes through an add step (reference + current lattice + its output) and the same
+  output (base step), each candidate form is verified in its sentence by one Gemini call and enters the lattice only
+  if accepted (`--votes N`: majority of N calls); a later model goes through an add step (reference + current lattice + its output) and the same
   verification. Prompts `v1-base`, `v1-add`, `v1-verify` in `docs/prompts/`.
 - Word-by-word candidates (`word_pieces`): a differing phrase is cut into one piece per word; words that belong together
   (`maybe` / `may be`, `it's` / `it is`) stay one piece, a dropped or added repeat copy is one piece on a whole copy,

@@ -1,13 +1,14 @@
 """The verified lattice: code and the LLM only PROPOSE forms; a form joins a clip's lattice only after the verifier
-accepts it in its sentence (`votes` independent votes, majority). Same order as the Hindi OI-WER lattice.
+accepts it in its sentence: one Gemini call per form (with votes > 1, a majority of independent calls). Same order as
+the Hindi OI-WER lattice.
 
 Building the base lattice (build_base), per clip:
   1. base step: the LLM sees the reference and every model's output (names hidden) and lists the other written forms of
      reference words (BASE_PROMPT);
   2. every difference of every model's output from the reference, cut word by word (word_pieces);
-  3. every candidate from 1 and 2 is verified in its sentence (VERIFY_PROMPT): ACCEPT by majority of `votes` votes;
+  3. every candidate from 1 and 2 is verified in its sentence (VERIFY_PROMPT), one call: ACCEPT or REJECT;
   4. where a piece was rejected, the pieces that touch it are verified again as one form (going to -> gonna);
-  5. only accepted forms enter the lattice; every candidate's votes are kept, so it is never sent twice.
+  5. only accepted forms enter the lattice; every candidate's verdict is kept, so it is never sent twice.
 Every model is scored on the same lattice, and the order of the models does not matter.
 
 Adding a model later (add_model_verified), per clip where its output is not already a path through the lattice:
@@ -39,7 +40,7 @@ from .regions import covered, find_regions
 
 METHOD = "verified"
 PROMPT_VERSION = "v1"
-VOTES = 3
+VOTES = 1  # one verification call per form; more votes = majority of independent calls
 ITEMS_PER_REQUEST = 25
 CONTEXT = 6  # reference words shown on each side of a candidate
 
@@ -543,10 +544,13 @@ def verify(
     cache: AnswerCache | None = None,
     spend: Spend | None = None,
     workers: int = 8,
-    temperature: float = 1.0,
+    temperature: float | None = None,
 ) -> dict:
     """todo: {clip: [(start, end, form words)]}, refs: {clip: reference}. Every candidate is put to `votes` independent
-    requests (items shuffled per vote, at most ITEMS_PER_REQUEST each). -> {(clip, start, end, form): accept votes}"""
+    requests (items shuffled per vote, at most ITEMS_PER_REQUEST each). -> {(clip, start, end, form): accept votes}
+    temperature: default 0 for one call, 1 when several votes must be independent."""
+    if temperature is None:
+        temperature = 0.0 if votes == 1 else 1.0
     cache = cache or AnswerCache()
     spend = spend or Spend()
     accents = accents or {}

@@ -11,7 +11,7 @@ The CSV has a `reference` column, one column per model, and optionally an id col
 number). The shared lattice is stored as JSONL (shared.py); LLM answers are cached next to it (<store>.votes.jsonl).
 
 Two methods (--method, for a new store; an existing store keeps its own):
-  verified (default)  base lattice from the reference and every model output; each form verified by majority vote
+  verified (default)  base lattice from the reference and every model output; each form verified by one Gemini call
                       (verified.py); a later model: add step + verification
   judge               the 0.1 method: models added one by one, each difference judged once (shared.py)
 """
@@ -210,7 +210,7 @@ def _add_judge_options(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--method", choices=METHODS, default=None, help="for a new store: verified (default) or judge (the 0.1 method)"
     )
-    p.add_argument("--votes", type=int, default=None, help="votes per form: verified default 3 (majority), judge 1")
+    p.add_argument("--votes", type=int, default=None, help="LLM calls per form (default 1; more = majority)")
     p.add_argument(
         "--backend", choices=("openrouter", "gemini"), default="openrouter", help="verified method: LLM service"
     )

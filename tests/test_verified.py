@@ -192,3 +192,19 @@ def test_each_vote_is_its_own_request():
     llm = FakeLLM()
     build_base(SharedLattice("en-US"), [("x", refs["x"], {"m": "we met with in the week"})], llm, votes=3)
     assert llm.calls["verify"] == 3  # one candidate: three identical prompts, still three requests
+
+
+def test_default_is_one_verification_call_per_form():
+    seen = []
+
+    class OneCall(FakeLLM):
+        def complete(self, prompt, temperature=0.0):
+            if "Items:" in prompt:
+                seen.append((len(re.findall(r"^\d+\. REFERENCE:", prompt, re.M)), temperature))
+            return super().complete(prompt, temperature)
+
+    shared = SharedLattice("en-US")
+    rep = build_base(shared, [("x", "We met within the week.", {"m": "we met with in the week"})], OneCall())
+    assert seen == [(1, 0.0)]  # one candidate, one call, temperature 0
+    assert rep.accepted == 1 and shared.judge.endswith("/x1")
+    assert score("we met with in the week", shared.lattice("x", "We met within the week.")).errors == 0

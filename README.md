@@ -18,7 +18,7 @@ matched, grey shows the reference's own spelling, +n counts further accepted for
 - **Same spoken words, other written form**: not an error (`we're` / `we are`, `colour` / `color`, `200` / `two hundred`)
 - **Different, missing or extra word**: an error
 - **Code and an LLM only propose** forms; a form joins the clip's lattice only after an LLM **verifies** it
-  in its sentence (3 votes, majority)
+  in its sentence (one Gemini call)
 - **The base lattice comes from every model at once**, so the order of the models does not matter
 - **Word by word**: each option covers one word, or the few words that belong together (`going to` / `gonna`)
 - **Spacing is never an error**: `within` / `with in`, `maybe` / `may be`
@@ -65,7 +65,7 @@ oiwer-en evaluate --csv data.csv --profile en-US
 |---|---|---|
 | **1. base step** | the LLM sees the reference and every model's output (names hidden) and lists other written forms of reference words | `build-base` (or `evaluate` on a new store) |
 | **2. differences** | every difference of every output from the reference is cut word by word into candidates | |
-| **3. verification** | each candidate is shown in its sentence; 3 independent votes, **ACCEPT by majority** | |
+| **3. verification** | each candidate is shown in its sentence; **one Gemini call: ACCEPT or REJECT** | |
 | **4. joining** | where a piece was rejected, the pieces that touch it are verified again as one form (`going to` / `gonna`) | |
 | **5. scoring** | only accepted forms are in the lattice; every model is scored on it | `rescore` |
 | **new model** | **add step**: the LLM sees the reference, the current lattice and the new output; its uncovered differences too; then steps 3 to 5 | `add-model` |
@@ -161,7 +161,7 @@ Full rules with examples: [docs/RULES.md](docs/RULES.md)
 |---|---|---|---|
 | `verified` (default) | base | [`v1-base`](docs/prompts/v1-base-en-US.txt) | Gemini 3.8 Flash · thinking low · temperature 0 |
 | | add | [`v1-add`](docs/prompts/v1-add-en-US.txt) | Gemini 3.8 Flash · thinking low · temperature 0 |
-| | verify | [`v1-verify`](docs/prompts/v1-verify-en-US.txt) | Gemini 3.8 Flash · thinking low · 3 votes at temperature 1 · majority |
+| | verify | [`v1-verify`](docs/prompts/v1-verify-en-US.txt) | Gemini 3.8 Flash · thinking low · 1 call · temperature 0 (`--votes 3`: majority) |
 | `judge` | `en-US` | [`j20`](docs/prompts/j20-en-US.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
 | | `en-IN` | [`j20.in4`](docs/prompts/j20.in4-en-IN.txt) | gemini-3.6-flash · thinking low · 1 call · temperature 0 |
 
